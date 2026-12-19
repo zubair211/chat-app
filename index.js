@@ -28,10 +28,11 @@ const REFUSAL =
 // guard: decides if the latest message is allowed before the main answer is generated
 async function isCodingRelated(model, messages) {
   const { text } = await generateText({
-    model: google(model),
+    model: google(DEFAULT_MODEL), // always the fast model
     system:
       "You are a strict classifier. Look at the LAST user message. Reply YES if it is about programming, software development, computer science, or is a greeting, thanks, or a follow-up to a coding discussion. Reply NO for anything else (geography, general knowledge, math facts, sports, etc.). Reply with exactly one word: YES or NO.",
     messages: messages.slice(-5),
+    abortSignal: AbortSignal.timeout(20000),
   });
   return text.trim().toUpperCase().startsWith("YES");
 }
@@ -39,9 +40,8 @@ async function isCodingRelated(model, messages) {
 // ---------- feature 3: model selector (allow-list) ----------
 const MODELS = [
   "gemini-3.5-flash-lite",
-  "gemini-2.5-flash-lite",
-  "gemini-2.5-flash",
-  "gemini-2.5-pro",
+  "gemini-3.6-flash",
+  "gemini-3.8-flash",
 ];
 const DEFAULT_MODEL = MODELS[0];
 
@@ -130,6 +130,7 @@ app.post("/new", async (req, res) => {
       model: google(model),
       system: SYSTEM_PROMPT,
       messages,
+      abortSignal: AbortSignal.timeout(50000),
     });
 
     await Chat.create({ user_prompt: prompt, ai_response: text, model });
@@ -137,7 +138,7 @@ app.post("/new", async (req, res) => {
     res.redirect("/");
   } catch (e) {
     console.error(e);
-    res.status(500).send("Something went wrong while generating the response.");
+    res.status(500).send(`Something went wrong while generating the response: ${e.message}`);
   }
 });
 
