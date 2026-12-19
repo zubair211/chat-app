@@ -36,4 +36,4 @@ Open http://localhost:3000
 
 Live Link
 
-https://your-project.vercel.app
+https://chat-app-zeta-henna-26.vercel.app
